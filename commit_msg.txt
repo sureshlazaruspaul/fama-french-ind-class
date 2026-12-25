@@ -1,0 +1,40 @@
+Rebuild data pipeline: FF49 ticker map, FF3 factors, stock betas
+
+Replace the static SIC-to-Fama-French bridge file with three scripts that
+rebuild the data from source. The data is meant to be refreshed every
+three months.
+
+Scripts
+- ff49_industries.py: download the SEC ticker list, look up each
+  company's SIC code, and classify it with Ken French's Siccodes49
+  ranges. Requests are throttled and retried. Writes
+  ff49_sic_tickers.csv. SEC_USER_AGENT is read from a local .env file.
+- 3factors.py: download the Fama-French 3-factor file and keep the
+  monthly table. Writes 3factors.csv.
+- monthly_beta.R: pull prices with tidyquant, compute monthly returns,
+  and run a 3-factor OLS regression per ticker on the latest 60 months
+  (minimum 36). Checkpoints progress so a run interrupted within the
+  last 7 days resumes; a completed run removes the checkpoint so the
+  next one starts fresh. SEC_USER_AGENT is read from the .env file.
+  Writes monthly_beta.csv.
+
+Data
+- ff49_sic_tickers.csv (new): 8,919 rows, 46 of them unmapped (class 0).
+- monthly_beta.csv (new): 6,823 stocks.
+- 3factors.csv (updated): factors now run from July 1926 through
+  October 2026.
+
+Breaking changes
+- 3factors.csv: date is now YYYY-MM-DD (first of month) instead of
+  YYYYMM, and returns are decimals instead of percent.
+- ffind.R and ffind.csv are removed, so the download links to them no
+  longer work. ff49_sic_tickers.csv covers the 49-industry definition
+  only, by ticker; the other definitions in ffind.csv (4 to 48
+  industries) are no longer provided.
+
+Other
+- README.md: rewritten to describe the datasets, their columns and the
+  quarterly refresh steps.
+- requirements.txt (new): Python dependencies.
+- .gitignore (new): ignore .env, logs, virtual environments and R/Python
+  temporary files.
